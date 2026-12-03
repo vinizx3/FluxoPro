@@ -1,5 +1,7 @@
 package com.vftech.fluxopro.notification.service;
 
+import com.vftech.fluxopro.money.dto.MoneyAtRiskResponse;
+import com.vftech.fluxopro.money.service.MoneyAtRiskService;
 import com.vftech.fluxopro.notification.entity.SentEmail;
 import com.vftech.fluxopro.notification.repository.SentEmailRepository;
 import com.vftech.fluxopro.today.dto.TodayResponse;
@@ -37,8 +39,9 @@ public class DailyDigestMailer {
     private final Clock clock;
     private final String from;
     private final String frontendUrl;
+    private final MoneyAtRiskService moneyAtRisk;
 
-    public DailyDigestMailer(JavaMailSender mail, UserRepository users, SentEmailRepository sentEmails, TodayService todayService, Clock clock, @Value("${app.mail.from}") String from, @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl) {
+    public DailyDigestMailer(JavaMailSender mail, UserRepository users, SentEmailRepository sentEmails, TodayService todayService, MoneyAtRiskService moneyAtRisk, Clock clock, @Value("${app.mail.from}") String from, @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl) {
         this.mail = mail;
         this.users = users;
         this.sentEmails = sentEmails;
@@ -46,6 +49,7 @@ public class DailyDigestMailer {
         this.clock = clock;
         this.from = from;
         this.frontendUrl = frontendUrl;
+        this.moneyAtRisk = moneyAtRisk;
     }
 
     public int sendForCompany(UUID companyId) {
@@ -69,16 +73,20 @@ public class DailyDigestMailer {
             return false;
         }
 
-        TodayResponse today = todayService.build(companyId, user.getId(), user.getRole() == Role.OWNER);
-        if (today.overdue().isEmpty() && today.dueToday().isEmpty() && today.withoutNextStep().isEmpty()) {
+        boolean owner = user.getRole() == Role.OWNER;
+        TodayResponse today = todayService.build(companyId, user.getId(), owner);
+        MoneyAtRiskResponse risk = moneyAtRisk.build(companyId, user.getId(), owner);
+        boolean nothingToDo = today.overdue().isEmpty() && today.dueToday().isEmpty()
+                && today.withoutNextStep().isEmpty();
+        if (nothingToDo && risk.totalCount() == 0) {
             return false;
         }
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(user.getEmail());
-        message.setSubject(subject(today));
-        message.setText(body(user, today));
+        message.setSubject(subject(today, risk));
+        message.setText(body(user, today, risk));
         mail.send(message);
         sentEmails.save(new SentEmail(eventId, user.getId(), Instant.now(clock)));
         return true;
@@ -88,7 +96,7 @@ public class DailyDigestMailer {
         return UUID.nameUUIDFromBytes(("digest:" + userId + ":" + day).getBytes(StandardCharsets.UTF_8));
     }
 
-    private static String subject(TodayResponse today) {
+    private static String subject(TodayResponse today, MoneyAtRiskResponse risk) {
         List<String> parts = new ArrayList<>();
         int overdue = today.overdue().size();
         int due = today.dueToday().size();
@@ -96,27 +104,38 @@ public class DailyDigestMailer {
         if (overdue > 0) parts.add(overdue + (overdue == 1 ? " atrasada" : " atrasadas"));
         if (due > 0) parts.add(due + " para hoje");
         if (without > 0) parts.add(without + " sem próximo passo");
+        if (parts.isEmpty()) {
+            return "Seu dia no FluxoPro: " + money(risk.totalAmount()) + " em risco";
+        }
         return "Seu dia no FluxoPro: " + String.join(" · ", parts);
     }
 
-    private String body(User user, TodayResponse today) {
+    private String body(User user, TodayResponse today, MoneyAtRiskResponse risk) {
         StringBuilder sb = new StringBuilder("Bom dia, ").append(user.getName()).append("!\n\n");
 
-        BigDecimal atStake = total(today.overdue()).add(total(today.dueToday()));
-        if (atStake.signum() > 0) {
-            sb.append("Valor das negociações que pedem ação hoje: ").append(money(atStake)).append("\n\n");
+        if (risk.totalCount() > 0) {
+            sb.append("Dinheiro em risco: ").append(money(risk.totalAmount()))
+                    .append(" em ").append(risk.totalCount())
+                    .append(risk.totalCount() == 1 ? " negociação" : " negociações").append('\n');
+            riskLine(sb, "sem movimento", risk.stalled());
+            riskLine(sb, "com ação atrasada", risk.overdue());
+            riskLine(sb, "sem próximo passo", risk.noNextStep());
+            if (risk.withoutAmountCount() > 0) {
+                sb.append("(").append(risk.withoutAmountCount()).append(" sem valor informado)\n");
+            }
+            sb.append('\n');
         }
         section(sb, "Atrasadas", today.overdue());
         section(sb, "Para hoje", today.dueToday());
-
-        int without = today.withoutNextStep().size();
-        if (without > 0) {
-            sb.append("Sem próximo passo: ").append(without)
-                    .append(" negociação(ões), somando ").append(money(total(today.withoutNextStep())))
-                    .append(".\n\n");
-        }
         sb.append("Abra sua lista do dia: ").append(frontendUrl).append("/hoje");
         return sb.toString();
+    }
+
+    private static void riskLine(StringBuilder sb, String label, MoneyAtRiskResponse.Reason reason) {
+        if (reason.count() > 0) {
+            sb.append("- ").append(label).append(": ").append(money(reason.amount()))
+                    .append(" (").append(reason.count()).append(")\n");
+        }
     }
 
     private static void section(StringBuilder sb, String title, List<TodayResponse.Item> items) {
@@ -135,10 +154,6 @@ public class DailyDigestMailer {
             sb.append("... e mais ").append(items.size() - MAX_LISTED).append('\n');
         }
         sb.append('\n');
-    }
-
-    private static BigDecimal total(List<TodayResponse.Item> items) {
-        return items.stream().map(TodayResponse.Item::amount).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static String money(BigDecimal amount) {

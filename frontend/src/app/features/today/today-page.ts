@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
+import { MoneyApi, MoneyAtRisk } from '../../core/money';
 import { STATUS_LABEL } from '../../core/opportunity';
 import { TodayApi, TodayItem, TodayResponse, daysLabel } from '../../core/today';
 import { followUpUrl } from '../../core/whatsapp';
@@ -22,10 +23,12 @@ interface Section {
 })
 export class TodayPage {
   private readonly api = inject(TodayApi);
+  private readonly moneyApi = inject(MoneyApi);
   protected readonly auth = inject(AuthService);
 
   protected readonly label = STATUS_LABEL;
   protected readonly data = signal<TodayResponse | null>(null);
+  protected readonly risk = signal<MoneyAtRisk | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
@@ -61,6 +64,29 @@ export class TodayPage {
     return !!d && d.overdue.length + d.dueToday.length > 0;
   });
 
+  protected readonly riskSummary = computed(() => {
+    const r = this.risk();
+    if (!r) {
+      return '';
+    }
+    const n = `${r.totalCount} ${r.totalCount === 1 ? 'negociação' : 'negociações'}`;
+    return r.withoutAmountCount > 0
+      ? `em ${n} · ${r.withoutAmountCount} sem valor informado`
+      : `em ${n}`;
+  });
+
+  protected readonly riskParts = computed(() => {
+    const r = this.risk();
+    if (!r) {
+      return [];
+    }
+    return [
+      { key: 'stalled', label: 'Sem movimento', ...r.stalled },
+      { key: 'overdue', label: 'Ação atrasada', ...r.overdue },
+      { key: 'missing', label: 'Sem próximo passo', ...r.noNextStep },
+    ].filter((p) => p.count > 0);
+  });
+
   constructor() {
     this.load();
   }
@@ -77,6 +103,10 @@ export class TodayPage {
         this.error.set(errorMessage(err));
         this.loading.set(false);
       },
+    });
+    this.moneyApi.atRisk().subscribe({
+      next: (r) => this.risk.set(r),
+      error: () => this.risk.set(null), // a faixa é um complemento: se falhar, a agenda continua funcionando
     });
   }
 
