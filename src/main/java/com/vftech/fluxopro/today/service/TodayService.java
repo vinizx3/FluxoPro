@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class TodayService {
@@ -29,15 +30,20 @@ public class TodayService {
 
     @Transactional(readOnly = true)
     public TodayResponse build(AuthenticatedUser user) {
+        return build(user.companyId(), user.id(), user.isOwner());
+    }
+
+    @Transactional(readOnly = true)
+    public TodayResponse build(UUID companyId, UUID userId, boolean owner) {
         LocalDate today = LocalDate.now(clock.withZone(ZONE));
         List<OpportunityStatus> open = OpportunityStatus.openStatuses();
 
-        List<Opportunity> due = user.isOwner()
-                ? opportunities.findDue(user.companyId(), open, today)
-                : opportunities.findDueByOwner(user.companyId(), user.id(), open, today);
-        List<Opportunity> without = user.isOwner()
-                ? opportunities.findWithoutNextStep(user.companyId(), open)
-                : opportunities.findWithoutNextStepByOwner(user.companyId(), user.id(), open);
+        List<Opportunity> due = owner
+                ? opportunities.findDue(companyId, open, today)
+                : opportunities.findDueByOwner(companyId, userId, open, today);
+        List<Opportunity> without = owner
+                ? opportunities.findWithoutNextStep(companyId, open)
+                : opportunities.findWithoutNextStepByOwner(companyId, userId, open);
 
         return new TodayResponse(
                 today,
