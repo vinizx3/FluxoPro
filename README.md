@@ -4,7 +4,7 @@
 
 > Um funil de vendas que impede a empresa de perder as negociações que já começaram.
 
-**Status:** em desenvolvimento, fases 1 a 6, 8 e 9 de 13 concluídas (backend e frontend funcionando, com mensageria via Kafka e testes de integração com Testcontainers), mais a parte de Docker e CI/CD da fase 7 e a tela "Hoje" (primeira etapa de produto, voltada ao uso diário). A publicação na internet (fase 7b) fica para depois (veja o [roadmap](#roadmap)).
+**Status:** em desenvolvimento, fases 1 a 6, 8 e 9 de 13 concluídas (backend e frontend funcionando, com mensageria via Kafka e testes de integração com Testcontainers), mais a parte de Docker e CI/CD da fase 7 a tela "Hoje" e o resumo diário por e-mail (as duas primeiras etapas de produto, voltadas ao uso diário). A publicação na internet (fase 7b) fica para depois (veja o [roadmap](#roadmap)).
 
 ## O problema
 
@@ -22,6 +22,7 @@ O FluxoPro não gera clientes novos. Ele evita perder quem já demonstrou intere
 - **Termômetro de atividade:** cada cartão mostra os dias sem movimento (a última atividade é a mais recente entre a mudança de etapa e o último contato). Passou do limite da empresa (7 dias por padrão, ajustável pelo dono de 1 a 90), a negociação aparece na faixa "Esfriando agora", com o valor total em risco.
 - **Tela "Hoje" (tela inicial):** a agenda do dia em três grupos: atrasadas, para hoje e negociações abertas sem próximo passo. O vendedor vê as suas, e o dono vê as da empresa. Cada item tem WhatsApp com um clique e um atalho para registrar o contato.
 - **Contatos e próximo passo:** registro de ligação, WhatsApp, e-mail ou reunião. Cada contato reinicia o termômetro. Ao registrar, é preciso definir o próximo passo (data e o que fazer) ou marcar que não há um por enquanto, para nenhuma venda ficar sem passo seguinte. O próximo passo agendado aparece no cartão, com destaque quando está vencido, e fica guardado na linha do tempo de cada contato.
+- **Resumo diário por e-mail:** todo dia às 8h (horário de Brasília), cada usuário recebe o que pede ação naquele dia: negociações atrasadas, para hoje e sem próximo passo, com o valor em jogo e o link para a tela "Hoje". O vendedor recebe o resumo das suas negociações, e o dono recebe o da empresa. Quem não tem nada a fazer não recebe e-mail.
 - **WhatsApp com um clique:** botão que abre a conversa com uma mensagem de acompanhamento pronta, no funil, nos clientes e na negociação.
 - **Clientes e projetos:** cadastro de clientes com busca. Quando uma negociação é ganha, o projeto nasce sozinho, ligado ao cliente e à venda de origem.
 - **Alertas:** um job diário (8h, horário de Brasília) avisa o responsável de cada negociação parada, uma única vez por período de parada. Cada usuário tem a sua caixa de entrada, com contador de não lidos.
@@ -42,7 +43,7 @@ O FluxoPro não gera clientes novos. Ele evita perder quem já demonstrou intere
 - **Autenticação:** o cadastro cria a empresa e o seu dono; o login devolve um JWT (60 minutos). As senhas usam hash BCrypt. Cada usuário pode trocar a própria senha informando a atual.
 - **Edição simultânea segura:** editar ou mover um registro exige a `version` que o cliente leu. Se outra pessoa alterou antes, a API responde `409` em vez de sobrescrever em silêncio.
 - **Erros consistentes:** regra de negócio violada devolve `422`, conflito de edição `409` e recurso de outra empresa `404`, todos no mesmo formato.
-- **Testes automatizados:** 195 no backend (regras de domínio, services e consumers com Mockito, e testes de integração com Testcontainers) e 67 no frontend.
+- **Testes automatizados:** 199 no backend (regras de domínio, services e consumers com Mockito, e testes de integração com Testcontainers) e 67 no frontend.
 
 ### Regras do funil
 
@@ -106,6 +107,7 @@ Planejadas: publicação com HTTPS, envio de e-mail real em produção (SMTP), R
 - **Auditoria somente de inserção, garantida pelo banco.** O histórico é gravado na mesma transação da alteração. Gatilhos (triggers) do PostgreSQL recusam `UPDATE` e `DELETE` nas tabelas de auditoria, então nem um bug na aplicação reescreve o passado.
 - **"Parada" é calculada, não gravada.** Uma negociação está parada se estiver aberta e a última atividade for mais antiga que o limite. Não existe flag para ficar desatualizada.
 - **Alerta idempotente por período de parada.** Uma restrição única `(oportunidade, tipo, stalled_since)` impede notificações repetidas: o job pode rodar duas vezes, ou em duas instâncias, sem duplicar. Se um contato reinicia o termômetro e a negociação esfria de novo, nasce um alerta novo. O job processa uma empresa por vez, cada uma na sua transação.
+- **Resumo diário sem duplicar.** O e-mail do dia reaproveita a mesma regra da tela "Hoje" (o mesmo serviço, sem duplicar consulta), então o e-mail e a tela nunca divergem. A idempotência usa a tabela `sent_email` com um identificador determinístico por usuário e dia, e a restrição única do banco impede o segundo envio mesmo se o app reiniciar. A falha de um destinatário é registrada e não interrompe os demais.
 - **Frontend sem regra de negócio.** O frontend só decide o que mostrar (por exemplo, esconder o botão "Transferir" de quem não é dono). Quem decide de verdade é sempre a API, que continua validando papel, empresa e versão.
 - **Design "temperatura".** A interface usa uma paleta que vai do frio ao quente para comunicar urgência, com contraste verificado, alvos de toque de 44 px, foco visível e navegação por teclado.
 
@@ -327,10 +329,11 @@ Os valores usados no CI (senha do banco e segredo do JWT) existem só nessa exec
 | 5 | Alertas de negociação parada (job diário e notificações), com limite configurável por empresa | Concluída |
 | 6 | Frontend em Angular: funil, clientes, projetos, equipe, histórico, alertas, painel, contatos e transferência | Concluída |
 | 7a | Docker (imagens, Compose de produção) e CI com GitHub Actions | Concluída |
-| 7b | Publicação com HTTPS, e-mail real em produção (resumo diário e "esqueci minha senha") e contas de demonstração | Adiada |
+| 7b | Publicação com HTTPS, e-mail real em produção (SMTP) e "esqueci minha senha" e contas de demonstração | Adiada |
 | 8 | Kafka com Outbox transacional: eventos da negociação, consumers independentes (notificação, e-mail e métricas do funil), retry com dead-letter e replay | Concluída |
 | 9 | Testes de integração com Testcontainers (PostgreSQL e Kafka): contexto, projeção do funil, fluxo ponta a ponta do Outbox e dead-letter | Concluída |
 | P1 | Tela "Hoje": agenda diária com próximo passo obrigatório ao registrar contato e histórico do que foi combinado | Concluída |
+| P2 | Resumo diário por e-mail às 8h: o que pede ação hoje, com o valor em jogo, para cada vendedor e para o dono | Concluída |
 | 10 | Cache com Redis, com latência medida antes e depois | Próxima |
 | 11 | Observabilidade: Actuator, Micrometer, Prometheus, Grafana | Planejada |
 | 12 | Upload de documentos | Planejada |
