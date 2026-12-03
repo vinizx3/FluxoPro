@@ -78,6 +78,39 @@
       </article>
     </section>
 
+    @if (recovered(); as r) {
+      <section class="card recovered" aria-labelledby="h-recovered">
+        <h2 id="h-recovered">Dinheiro recuperado</h2>
+        @if (r.won.count === 0 && r.advanced.count === 0) {
+          <p class="muted">
+            Ainda não há negociações recuperadas nos últimos {{ periodLabel(r.days) }}. Quando uma
+            negociação que recebeu alerta de parada for ganha, ela aparece aqui.
+          </p>
+        } @else {
+          <p class="big">{{ r.won.amount | currency: 'BRL' : 'symbol' : '1.0-0' }}</p>
+          <p class="muted">
+            {{ r.won.count }} ganha{{ r.won.count === 1 ? '' : 's' }} depois de um alerta de
+            parada, nos últimos {{ periodLabel(r.days) }}
+          </p>
+          @if (r.advanced.count > 0) {
+            <p class="muted">
+              @if (r.advanced.count === 1) {
+                Outra negociação mudou
+              } @else {
+                Outras {{ r.advanced.count }} mudaram
+              }
+              de etapa depois do alerta e {{ r.advanced.count === 1 ? 'segue' : 'seguem' }} em
+              aberto ({{ r.advanced.amount | currency: 'BRL' : 'symbol' : '1.0-0' }}).
+            </p>
+          }
+        }
+        <p class="muted foot">
+          Estimativa: conta negociações ganhas em até 30 dias depois de um alerta de parada. Não
+          prova que o alerta causou o resultado.
+        </p>
+      </section>
+    }
+
     <div class="grid">
       <section class="card" aria-labelledby="h-stages">
         <h2 id="h-stages">Negociações abertas por etapa</h2>

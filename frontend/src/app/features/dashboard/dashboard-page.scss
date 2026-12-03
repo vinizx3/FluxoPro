@@ -175,3 +175,17 @@ table {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.recovered {
+  margin-bottom: 12px;
+  border-left: 4px solid var(--success);
+  p {
+    margin: 4px 0 0;
+  }
+  .big {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--success);
+  }
+}
