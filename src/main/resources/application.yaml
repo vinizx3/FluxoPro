@@ -46,3 +46,5 @@ app:
   digest:
     cron: "0 0 8 * * *"
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  monthly-recovery:
+    cron: "0 0 8 1 * *"

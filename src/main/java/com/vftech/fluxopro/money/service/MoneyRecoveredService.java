@@ -18,7 +18,7 @@ import java.util.UUID;
 @Service
 public class MoneyRecoveredService {
 
-    static final int WINDOW_DAYS = 30;
+    public static final int WINDOW_DAYS = 30;
 
     private static final String SQL = """
             SELECT outcome, count(*) AS cnt,
