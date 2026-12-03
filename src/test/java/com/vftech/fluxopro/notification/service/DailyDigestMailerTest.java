@@ -145,4 +145,49 @@ class DailyDigestMailerTest {
                 .isEqualTo(DailyDigestMailer.digestEventId(id, LocalDate.of(2026, 12, 4)))
                 .isNotEqualTo(DailyDigestMailer.digestEventId(id, LocalDate.of(2026, 12, 5)));
     }
+
+    private TodayResponse.Item overdueItem(String customer, String title, long days, String seller) {
+        TodayResponse.Item item = item(customer, title);
+        when(item.daysOverdue()).thenReturn(days);
+        when(item.ownerName()).thenReturn(seller);
+        return item;
+    }
+
+    private String sentText(boolean owner, TodayResponse.Item... items) {
+        TodayResponse response = new TodayResponse(
+                LocalDate.of(2026, 12, 4), List.of(items), List.of(), List.of());
+        when(todayService.build(COMPANY, user.getId(), owner)).thenReturn(response);
+        when(money.build(COMPANY, user.getId(), owner)).thenReturn(noRisk());
+
+        assertThat(mailer.sendTo(COMPANY, user)).isTrue();
+
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail).send(sent.capture());
+        return sent.getValue().getText();
+    }
+
+    @Test
+    void showsDaysOverdueAndHidesSellerFromTheSeller() {
+        String text = sentText(false, overdueItem("Clínica Sol", "Implante", 12, "Marina"));
+
+        assertThat(text)
+                .contains("(atrasada há 12 dias)")
+                .doesNotContain("Marina");
+    }
+
+    @Test
+    void showsSellerNameToTheOwner() {
+        when(user.getRole()).thenReturn(Role.OWNER);
+
+        String text = sentText(true, overdueItem("Clínica Sol", "Implante", 12, "Marina"));
+
+        assertThat(text).contains("· Marina");
+    }
+
+    @Test
+    void usesSingularForOneDayOverdue() {
+        String text = sentText(false, overdueItem("Clínica Sol", "Implante", 1, "Marina"));
+
+        assertThat(text).contains("(atrasada há 1 dia)");
+    }
 }
