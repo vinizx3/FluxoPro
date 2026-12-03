@@ -111,12 +111,12 @@ public class DailyDigestMailer {
     }
 
     private String body(User user, TodayResponse today, MoneyAtRiskResponse risk) {
+        boolean showSeller = user.getRole() == Role.OWNER;
         StringBuilder sb = new StringBuilder("Bom dia, ").append(user.getName()).append("!\n\n");
 
         if (risk.totalCount() > 0) {
             sb.append("Dinheiro em risco: ").append(money(risk.totalAmount()))
-                    .append(" em ").append(risk.totalCount())
-                    .append(risk.totalCount() == 1 ? " negociação" : " negociações").append('\n');
+                    .append(" em ").append(plural(risk.totalCount(), "negociação", "negociações")).append('\n');
             riskLine(sb, "sem movimento", risk.stalled());
             riskLine(sb, "com ação atrasada", risk.overdue());
             riskLine(sb, "sem próximo passo", risk.noNextStep());
@@ -125,11 +125,12 @@ public class DailyDigestMailer {
             }
             sb.append('\n');
         }
-        section(sb, "Atrasadas", today.overdue());
-        section(sb, "Para hoje", today.dueToday());
+        section(sb, "Atrasadas", today.overdue(), true, showSeller);
+        section(sb, "Para hoje", today.dueToday(), false, showSeller);
         sb.append("Abra sua lista do dia: ").append(frontendUrl).append("/hoje");
         return sb.toString();
     }
+
 
     private static void riskLine(StringBuilder sb, String label, MoneyAtRiskResponse.Reason reason) {
         if (reason.count() > 0) {
@@ -138,7 +139,7 @@ public class DailyDigestMailer {
         }
     }
 
-    private static void section(StringBuilder sb, String title, List<TodayResponse.Item> items) {
+    private static void section(StringBuilder sb, String title, List<TodayResponse.Item> items, boolean showOverdueDays, boolean showSeller) {
         if (items.isEmpty()) {
             return;
         }
@@ -148,12 +149,25 @@ public class DailyDigestMailer {
             if (i.nextStepNote() != null && !i.nextStepNote().isBlank()) {
                 sb.append(" · ").append(i.nextStepNote());
             }
+            if (showOverdueDays) {
+                long days = i.daysOverdue();
+                if (days > 0) {
+                    sb.append(" (atrasada há ").append(plural(days, "dia", "dias")).append(')');
+                }
+            }
+            if (showSeller && i.ownerName() != null && !i.ownerName().isBlank()) {
+                sb.append(" · ").append(i.ownerName());
+            }
             sb.append('\n');
         });
         if (items.size() > MAX_LISTED) {
             sb.append("... e mais ").append(items.size() - MAX_LISTED).append('\n');
         }
         sb.append('\n');
+    }
+
+    private static String plural(long n, String singular, String plural) {
+        return n + " " + (n == 1 ? singular : plural);
     }
 
     private static String money(BigDecimal amount) {

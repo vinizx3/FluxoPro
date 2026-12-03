@@ -40,7 +40,7 @@
         <p class="muted">{{ d.openCount }} negociaç{{ d.openCount === 1 ? 'ão' : 'ões' }}</p>
       </article>
       <article class="kpi" [class.risk]="d.stalledCount > 0">
-        <h2>Esfriando</h2>
+        <h2>Sem movimento</h2>
         <p class="big">{{ d.stalledAmount | currency: 'BRL' : 'symbol' : '1.0-0' }}</p>
         <p class="muted">
           {{ d.stalledCount }} sem atividade há {{ stalledDays() }} {{ stalledDays() === 1 ? 'dia' : 'dias' }} ou mais
@@ -164,7 +164,7 @@
             <tr>
               <th scope="col">Vendedor</th>
               <th scope="col" class="n">Em aberto</th>
-              <th scope="col" class="n">Esfriando</th>
+              <th scope="col" class="n">Sem movimento</th>
               <th scope="col" class="n">Ganhas</th>
               <th scope="col" class="n">Perdidas</th>
             </tr>

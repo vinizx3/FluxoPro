@@ -64,15 +64,15 @@ export class TodayPage {
     return !!d && d.overdue.length + d.dueToday.length > 0;
   });
 
-  protected readonly riskSummary = computed(() => {
+    protected readonly riskSummary = computed(() => {
     const r = this.risk();
     if (!r) {
       return '';
     }
     const n = `${r.totalCount} ${r.totalCount === 1 ? 'negociação' : 'negociações'}`;
-    return r.withoutAmountCount > 0
-      ? `em ${n} · ${r.withoutAmountCount} sem valor informado`
-      : `em ${n}`;
+    const base =
+      r.withoutAmountCount > 0 ? `em ${n} · ${r.withoutAmountCount} sem valor informado` : `em ${n}`;
+    return `${base} · cada uma conta uma vez, no motivo mais grave`;
   });
 
   protected readonly riskParts = computed(() => {
