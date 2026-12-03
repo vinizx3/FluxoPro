@@ -1,5 +1,7 @@
 package com.vftech.fluxopro.notification.service;
 
+import com.vftech.fluxopro.money.dto.MoneyAtRiskResponse;
+import com.vftech.fluxopro.money.service.MoneyAtRiskService;
 import com.vftech.fluxopro.notification.entity.SentEmail;
 import com.vftech.fluxopro.notification.repository.SentEmailRepository;
 import com.vftech.fluxopro.today.dto.TodayResponse;
@@ -40,13 +42,14 @@ class DailyDigestMailerTest {
     @Mock UserRepository users;
     @Mock SentEmailRepository sentEmails;
     @Mock TodayService todayService;
+    @Mock MoneyAtRiskService money;
     @Mock User user;
 
     DailyDigestMailer mailer;
 
     @BeforeEach
     void setUp() {
-        mailer = new DailyDigestMailer(mail, users, sentEmails, todayService, CLOCK,
+        mailer = new DailyDigestMailer(mail, users, sentEmails, todayService, money, CLOCK,
                 "no-reply@fluxopro.local", "http://localhost:4200");
         when(user.getId()).thenReturn(UUID.randomUUID());
         when(user.getName()).thenReturn("Ana");
@@ -63,6 +66,13 @@ class DailyDigestMailerTest {
         return item;
     }
 
+    private static MoneyAtRiskResponse noRisk() {
+        return new MoneyAtRiskResponse(BigDecimal.ZERO, 0, 0,
+                MoneyAtRiskResponse.Reason.empty(),
+                MoneyAtRiskResponse.Reason.empty(),
+                MoneyAtRiskResponse.Reason.empty());
+    }
+
     @Test
     void sendsDigestWhenThereIsSomethingToDo() {
         TodayResponse.Item overdue = item("Clínica Sol", "Implante");
@@ -70,19 +80,46 @@ class DailyDigestMailerTest {
                 LocalDate.of(2026, 12, 4), List.of(overdue), List.of(), List.of());
         when(todayService.build(COMPANY, user.getId(), false)).thenReturn(response);
 
+        MoneyAtRiskResponse risk = new MoneyAtRiskResponse(new BigDecimal("4500.00"), 3, 1,
+                new MoneyAtRiskResponse.Reason(1, new BigDecimal("1500.00")),
+                new MoneyAtRiskResponse.Reason(1, new BigDecimal("1000.00")),
+                new MoneyAtRiskResponse.Reason(1, new BigDecimal("2000.00")));
+        when(money.build(COMPANY, user.getId(), false)).thenReturn(risk);
+
         assertThat(mailer.sendTo(COMPANY, user)).isTrue();
 
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mail).send(sent.capture());
         assertThat(sent.getValue().getSubject()).contains("1 atrasada");
-        assertThat(sent.getValue().getText()).contains("Clínica Sol").contains("/hoje");
+        assertThat(sent.getValue().getText())
+                .contains("Clínica Sol")
+                .contains("Dinheiro em risco")
+                .contains("/hoje");
         verify(sentEmails).save(any(SentEmail.class));
+    }
+
+    @Test
+    void sendsWhenOnlyMoneyAtRiskExists() {
+        TodayResponse empty = new TodayResponse(LocalDate.of(2026, 12, 4), List.of(), List.of(), List.of());
+        when(todayService.build(COMPANY, user.getId(), false)).thenReturn(empty);
+        MoneyAtRiskResponse risk = new MoneyAtRiskResponse(new BigDecimal("20000.00"), 1, 0,
+                new MoneyAtRiskResponse.Reason(1, new BigDecimal("20000.00")),
+                MoneyAtRiskResponse.Reason.empty(),
+                MoneyAtRiskResponse.Reason.empty());
+        when(money.build(COMPANY, user.getId(), false)).thenReturn(risk);
+
+        assertThat(mailer.sendTo(COMPANY, user)).isTrue();
+
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail).send(sent.capture());
+        assertThat(sent.getValue().getSubject()).contains("em risco");
     }
 
     @Test
     void doesNotSendWhenThereIsNothingToShow() {
         when(todayService.build(COMPANY, user.getId(), false)).thenReturn(
                 new TodayResponse(LocalDate.of(2026, 12, 4), List.of(), List.of(), List.of()));
+        when(money.build(COMPANY, user.getId(), false)).thenReturn(noRisk());
 
         assertThat(mailer.sendTo(COMPANY, user)).isFalse();
 
@@ -97,6 +134,7 @@ class DailyDigestMailerTest {
         assertThat(mailer.sendTo(COMPANY, user)).isFalse();
 
         verifyNoInteractions(todayService);
+        verifyNoInteractions(money);
         verify(mail, never()).send(any(SimpleMailMessage.class));
     }
 

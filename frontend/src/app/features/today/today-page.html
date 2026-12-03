@@ -12,6 +12,26 @@
 @if (loading()) {
   <p class="muted">Carregando sua agenda…</p>
 } @else if (data()) {
+  @if (risk(); as r) {
+    @if (r.totalCount > 0) {
+      <section class="risk" aria-labelledby="risk-title">
+        <div>
+          <h2 id="risk-title">{{ auth.isOwner() ? 'Dinheiro em risco' : 'Seu dinheiro em risco' }}</h2>
+          <p class="risk-total">{{ r.totalAmount | currency: 'BRL' }}</p>
+          <p class="hint">{{ riskSummary() }}</p>
+        </div>
+        <ul class="risk-parts">
+          @for (p of riskParts(); track p.key) {
+            <li class="part">
+              <span class="part-label">{{ p.label }}</span>
+              <strong>{{ p.amount | currency: 'BRL' }}</strong>
+              <small>{{ p.count }} {{ p.count === 1 ? 'negociação' : 'negociações' }}</small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
   @if (!hasDueWork()) {
     <p class="empty">Nada atrasado nem marcado para hoje. Bom trabalho!</p>
   }
