@@ -10,6 +10,7 @@ import {
   formatDays,
 } from '../../core/dashboard';
 import { errorMessage } from '../../core/error-message';
+import { MoneyApi, MoneyRecovered } from '../../core/money';
 import { STATUS_LABEL } from '../../core/opportunity';
 import { CompanySettingsState } from '../../core/settings';
 
@@ -21,11 +22,13 @@ import { CompanySettingsState } from '../../core/settings';
 })
 export class DashboardPage {
   private readonly api = inject(DashboardApi);
+  private readonly moneyApi = inject(MoneyApi);
 
   protected readonly periods = PERIODS;
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly days = signal(90);
   protected readonly data = signal<Dashboard | null>(null);
+  protected readonly recovered = signal<MoneyRecovered | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly stalledDays = inject(CompanySettingsState).stalledAfterDays;
@@ -73,6 +76,10 @@ export class DashboardPage {
         this.error.set(errorMessage(err, { 403: 'Somente o dono da empresa pode ver o painel.' }));
         this.loading.set(false);
       },
+    });
+    this.moneyApi.recovered(this.days()).subscribe({
+      next: (r) => this.recovered.set(r),
+      error: () => this.recovered.set(null), // complemento do painel: se falhar, o resto continua
     });
   }
 }
