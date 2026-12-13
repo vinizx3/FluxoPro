@@ -1,6 +1,9 @@
-# Production-like stack: database + backend + frontend (Nginx).
+# Production stack: Caddy (HTTPS) -> frontend (Nginx) -> backend -> db + kafka.
 # Run: docker compose -f docker-compose.prod.yml up --build -d
+# Local mail test: add --profile mailpit and set MAIL_HOST=mailpit in .env
 # Secrets come from the .env file next to this file (never committed).
+name: fluxopro-prod
+
 services:
   db:
     image: postgres:16
@@ -8,11 +11,38 @@ services:
     env_file: .env
     volumes:
       - fluxopro-prod-data:/var/lib/postgresql/data
+    mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  kafka:
+    image: apache/kafka:3.9.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xms384m -Xmx384m"
+    volumes:
+      - fluxopro-prod-kafka:/var/lib/kafka/data
+    mem_limit: 900m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
 
   backend:
     build: .
@@ -20,17 +50,45 @@ services:
     env_file: .env
     environment:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    mem_limit: 900m
     depends_on:
       db:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   frontend:
     build: ./frontend
     restart: unless-stopped
-    ports:
-      - "80:80"
+    mem_limit: 128m
     depends_on:
       - backend
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - fluxopro-prod-caddy-data:/data
+      - fluxopro-prod-caddy-config:/config
+    depends_on:
+      - frontend
+
+  # Only for testing the full stack locally: docker compose --profile mailpit up
+  mailpit:
+    image: axllent/mailpit
+    profiles: ["mailpit"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
 volumes:
   fluxopro-prod-data:
+  fluxopro-prod-kafka:
+  fluxopro-prod-caddy-data:
+  fluxopro-prod-caddy-config:

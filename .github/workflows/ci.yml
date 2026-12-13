@@ -45,3 +45,7 @@ jobs:
         run: docker build -t fluxopro-backend .
       - name: Build frontend image
         run: docker build -t fluxopro-frontend ./frontend
+      - name: Validate production compose
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.prod.yml config -q
