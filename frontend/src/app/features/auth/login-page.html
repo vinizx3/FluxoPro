@@ -40,17 +40,18 @@
         </div>
         <div class="field">
           <label for="l-pass">Senha</label>
-          <app-password-field
-            fieldId="l-pass"
-            autocompleteHint="current-password"
-            placeholder="Sua senha"
-            formControlName="password"
-            [invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+            <app-password-field 
+              fieldId="l-pass"
+              autocompleteHint="current-password"
+              placeholder="Sua senha"
+              formControlName="password"
+              [invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
           />
           @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
             <span class="field-error">Informe a senha.</span>
           }
         </div>
+        <a class="forgot" routerLink="/esqueci-senha">Esqueci minha senha</a>
         @if (error()) {
           <p class="form-error" role="alert">{{ error() }}</p>
         }

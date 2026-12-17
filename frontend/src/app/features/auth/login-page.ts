@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 import { PasswordField } from '../../shared/password-field';
@@ -9,7 +9,7 @@ type Mode = 'login' | 'register';
 
 @Component({
   selector: 'app-login-page',
-  imports: [PasswordField, ReactiveFormsModule],
+  imports: [PasswordField, ReactiveFormsModule, RouterLink],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
