@@ -58,3 +58,21 @@ form {
   background: var(--danger-bg);
   color: var(--danger);
 }
+
+.forgot {
+  display: inline-block;
+  margin: 0.25rem 0 1rem;
+  font-size: 0.875rem;
+  color: inherit;
+  opacity: 0.8;
+  text-decoration: underline;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.forgot.back {
+  display: block;
+  margin-top: 1rem;
+}

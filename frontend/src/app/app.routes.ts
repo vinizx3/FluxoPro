@@ -8,6 +8,20 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
+    {
+    path: 'esqueci-senha',
+    title: 'Esqueci minha senha · FluxoPro',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/forgot-password-page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'redefinir-senha',
+    title: 'Redefinir senha · FluxoPro',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/reset-password-page').then((m) => m.ResetPasswordPage),
+  },
   {
     path: '',
     canActivate: [authGuard],

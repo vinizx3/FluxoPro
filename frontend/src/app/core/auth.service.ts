@@ -76,7 +76,6 @@ function readStoredToken(): string | null {
   try {
     const token = localStorage.getItem(TOKEN_KEY);
     if (token && parseToken(token) === null) {
-      // Vencido ou inválido: descarta para nunca mais ser enviado.
       localStorage.removeItem(TOKEN_KEY);
       return null;
     }
@@ -111,6 +110,14 @@ export class AuthService {
       .pipe(tap((response) => this.storeToken(response.accessToken)));
   }
 
+  forgotPassword(email: string) {
+    return this.http.post<void>(`${API_BASE}/auth/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, password: string) {
+    return this.http.post<void>(`${API_BASE}/auth/reset-password`, { token, password });
+  }
+
   logout(): void {
     this.storeToken(null);
     void this.router.navigate(['/entrar']);
@@ -124,7 +131,6 @@ export class AuthService {
         localStorage.removeItem(TOKEN_KEY);
       }
     } catch {
-      // No access to browser storage: the token remains only in memory.
     }
     this.tokenState.set(token);
   }
