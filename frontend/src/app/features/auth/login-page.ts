@@ -64,6 +64,7 @@ export class LoginPage {
           errorMessage(err, {
             401: 'E-mail ou senha incorretos.',
             409: 'Já existe uma conta com este e-mail.',
+            429: 'Muitas tentativas. Tente de novo em alguns minutos.',
           }),
         );
       },
