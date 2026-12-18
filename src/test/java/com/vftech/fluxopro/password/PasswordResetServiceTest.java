@@ -128,4 +128,14 @@ class PasswordResetServiceTest {
         verify(user, never()).changePasswordHash(any());
         verifyNoInteractions(passwordEncoder);
     }
+
+    @Test
+    void doesNotSendAnotherEmailWithinAMinute() {
+        when(tokens.existsByUserIdAndCreatedAtAfter(userId, NOW.minusSeconds(60))).thenReturn(true);
+
+        service.requestReset("maria@empresa.com");
+
+        verify(tokens, never()).save(any());
+        verifyNoInteractions(mailer);
+    }
 }

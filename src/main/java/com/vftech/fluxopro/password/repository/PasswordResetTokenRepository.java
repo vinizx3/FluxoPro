@@ -26,4 +26,6 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     @Transactional
     @Query("update PasswordResetToken t set t.usedAt = :now where t.userId = :userId and t.usedAt is null")
     int invalidateOpenTokens(@Param("userId") UUID userId, @Param("now") Instant now);
+
+    boolean existsByUserIdAndCreatedAtAfter(UUID userId, Instant after);
 }

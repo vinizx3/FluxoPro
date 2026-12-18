@@ -31,6 +31,7 @@ public class PasswordResetService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     static final Duration VALIDITY = Duration.ofMinutes(30);
+    private static final Duration MIN_INTERVAL = Duration.ofMinutes(1);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
@@ -48,10 +49,13 @@ public class PasswordResetService {
         this.mailExecutor = mailExecutor;
         this.clock = clock;
     }
-
+    
     public void requestReset(String email) {
         users.findByEmail(normalize(email)).filter(User::isActive).ifPresent(user -> {
             Instant now = Instant.now(clock);
+            if (tokens.existsByUserIdAndCreatedAtAfter(user.getId(), now.minus(MIN_INTERVAL))) {
+                return;
+            }
             tokens.invalidateOpenTokens(user.getId(), now);
             String rawToken = newToken();
             tokens.save(new PasswordResetToken(user.getId(), hash(rawToken), now.plus(VALIDITY)));

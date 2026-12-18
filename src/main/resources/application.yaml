@@ -38,6 +38,7 @@ spring:
 
 server:
   port: ${PORT:8082}
+  forward-headers-strategy: native
 
 app:
   jwt:
