@@ -64,6 +64,7 @@ class MonthlyRecoveryMailerTest {
         when(owner.getName()).thenReturn("Vinicius");
         when(owner.getEmail()).thenReturn("dono@empresa.com");
         when(owner.getRole()).thenReturn(Role.OWNER);
+        when(owner.isEmailNotifications()).thenReturn(true);
         when(seller.getId()).thenReturn(UUID.randomUUID());
         when(seller.getRole()).thenReturn(Role.SELLER);
         when(moneyAtRisk.build(eq(COMPANY), any(), eq(true))).thenReturn(noRisk());
@@ -154,5 +155,16 @@ class MonthlyRecoveryMailerTest {
         assertThat(MonthlyRecoveryMailer.monthlyEventId(id, YearMonth.of(2026, 12)))
                 .isEqualTo(MonthlyRecoveryMailer.monthlyEventId(id, YearMonth.of(2026, 12)))
                 .isNotEqualTo(MonthlyRecoveryMailer.monthlyEventId(id, YearMonth.of(2027, 1)));
+    }
+
+    @Test
+    void doesNotSendToOwnerWhoTurnedEmailsOff() {
+        givenResult(bucket(1, "10000.00"), bucket(0, "0"));
+        when(owner.isEmailNotifications()).thenReturn(false);
+
+        assertThat(mailer.sendTo(COMPANY, owner)).isFalse();
+
+        verifyNoInteractions(recovered);
+        verify(mail, never()).send(any(SimpleMailMessage.class));
     }
 }

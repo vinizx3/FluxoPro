@@ -42,10 +42,7 @@ public class MonthlyRecoveryMailer {
     private final String from;
     private final String frontendUrl;
 
-    public MonthlyRecoveryMailer(JavaMailSender mail, UserRepository users, SentEmailRepository sentEmails,
-                                 MoneyRecoveredService recovered, MoneyAtRiskService moneyAtRisk, Clock clock,
-                                 @Value("${app.mail.from}") String from,
-                                 @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl) {
+    public MonthlyRecoveryMailer(JavaMailSender mail, UserRepository users, SentEmailRepository sentEmails,MoneyRecoveredService recovered, MoneyAtRiskService moneyAtRisk, Clock clock, @Value("${app.mail.from}") String from, @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl) {
         this.mail = mail;
         this.users = users;
         this.sentEmails = sentEmails;
@@ -74,6 +71,9 @@ public class MonthlyRecoveryMailer {
     }
 
     boolean sendTo(UUID companyId, User user) {
+        if (!user.isEmailNotifications()) {
+            return false;
+        }
         YearMonth month = YearMonth.now(clock.withZone(ZONE));
         UUID eventId = monthlyEventId(user.getId(), month);
         if (sentEmails.existsByEventIdAndUserId(eventId, user.getId())) {

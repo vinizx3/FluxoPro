@@ -19,3 +19,10 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+}

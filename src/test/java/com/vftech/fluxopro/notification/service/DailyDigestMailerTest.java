@@ -55,6 +55,7 @@ class DailyDigestMailerTest {
         when(user.getName()).thenReturn("Ana");
         when(user.getEmail()).thenReturn("ana@empresa.com");
         when(user.getRole()).thenReturn(Role.SELLER);
+        when(user.isEmailNotifications()).thenReturn(true);
     }
 
     private TodayResponse.Item item(String customer, String title) {
@@ -189,5 +190,17 @@ class DailyDigestMailerTest {
         String text = sentText(false, overdueItem("Clínica Sol", "Implante", 1, "Marina"));
 
         assertThat(text).contains("(atrasada há 1 dia)");
+    }
+
+    @Test
+    void doesNotSendToUsersWhoTurnedEmailsOff() {
+        when(user.isEmailNotifications()).thenReturn(false);
+
+        assertThat(mailer.sendTo(COMPANY, user)).isFalse();
+
+        verifyNoInteractions(todayService);
+        verifyNoInteractions(money);
+        verify(mail, never()).send(any(SimpleMailMessage.class));
+        verify(sentEmails, never()).save(any());
     }
 }

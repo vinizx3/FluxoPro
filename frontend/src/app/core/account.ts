@@ -11,6 +11,10 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+export interface NotificationPreferences {
+  emailNotifications: boolean;
+}
+
 export function passwordChangeValidator(group: AbstractControl): ValidationErrors | null {
   const current = group.get('currentPassword')?.value as string | undefined;
   const next = group.get('newPassword')?.value as string | undefined;
@@ -31,5 +35,13 @@ export class AccountApi {
 
   changePassword(body: ChangePasswordRequest) {
     return this.http.put<void>(`${API_BASE}/me/password`, body);
+  }
+
+  getPreferences() {
+  return this.http.get<NotificationPreferences>(`${API_BASE}/me/preferences`);
+  }
+
+  updatePreferences(body: NotificationPreferences) {
+    return this.http.put<NotificationPreferences>(`${API_BASE}/me/preferences`, body);
   }
 }
