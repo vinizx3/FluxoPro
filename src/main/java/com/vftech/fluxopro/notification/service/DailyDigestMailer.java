@@ -67,6 +67,9 @@ public class DailyDigestMailer {
     }
 
     boolean sendTo(UUID companyId, User user) {
+        if (!user.isEmailNotifications()) {
+            return false;
+        }
         LocalDate day = LocalDate.now(clock.withZone(ZONE));
         UUID eventId = digestEventId(user.getId(), day);
         if (sentEmails.existsByEventIdAndUserId(eventId, user.getId())) {

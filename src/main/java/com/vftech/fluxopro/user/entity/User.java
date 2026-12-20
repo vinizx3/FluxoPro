@@ -36,6 +36,9 @@ public class User {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(nullable = false)
+    private boolean emailNotifications = true;
+
     protected User() {
     }
 
@@ -60,6 +63,8 @@ public class User {
     public Role getRole() { return role; }
     public boolean isActive() { return active; }
     public Instant getCreatedAt() { return createdAt; }
+    public boolean isEmailNotifications() { return emailNotifications; }
+    public void setEmailNotifications(boolean emailNotifications) { this.emailNotifications = emailNotifications; }
 
     public void setActive(boolean active) { this.active = active; }
 
