@@ -18,8 +18,10 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final long expirationMinutes;
 
-    public TokenService(JwtEncoder jwtEncoder,
-                        @Value("${app.jwt.expiration-minutes}") long expirationMinutes) {
+    public TokenService(JwtEncoder jwtEncoder, @Value("${app.jwt.expiration-minutes}") long expirationMinutes) {
+        if (expirationMinutes <= 0) {
+            throw new IllegalStateException("app.jwt.expiration-minutes precisa ser maior que zero");
+        }
         this.jwtEncoder = jwtEncoder;
         this.expirationMinutes = expirationMinutes;
     }
