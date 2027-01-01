@@ -21,4 +21,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<User> findByCompanyIdAndRoleAndActiveTrue(UUID companyId, Role role);
 
     List<User> findByCompanyIdAndActiveTrue(UUID companyId);
+
+    boolean existsByIdAndActiveTrue(UUID id);
 }

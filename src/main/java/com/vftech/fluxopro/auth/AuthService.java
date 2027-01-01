@@ -5,6 +5,7 @@ import com.vftech.fluxopro.company.repository.CompanyRepository;
 import com.vftech.fluxopro.user.entity.Role;
 import com.vftech.fluxopro.user.entity.User;
 import com.vftech.fluxopro.user.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,15 +39,19 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
 
-        Company company = companyRepository.save(new Company(request.companyName().trim()));
-        User owner = userRepository.save(new User(
-                company,
-                request.name().trim(),
-                email,
-                passwordEncoder.encode(request.password()),
-                Role.OWNER));
+        try {
+            Company company = companyRepository.save(new Company(request.companyName().trim()));
+            User owner = userRepository.saveAndFlush(new User(
+                    company,
+                    request.name().trim(),
+                    email,
+                    passwordEncoder.encode(request.password()),
+                    Role.OWNER));
 
-        return TokenResponse.bearer(tokenService.generate(owner));
+            return TokenResponse.bearer(tokenService.generate(owner));
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        }
     }
 
     @Transactional(readOnly = true)

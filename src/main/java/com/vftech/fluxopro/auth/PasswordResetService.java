@@ -49,7 +49,8 @@ public class PasswordResetService {
         this.mailExecutor = mailExecutor;
         this.clock = clock;
     }
-    
+
+    @Transactional
     public void requestReset(String email) {
         users.findByEmail(normalize(email)).filter(User::isActive).ifPresent(user -> {
             Instant now = Instant.now(clock);
