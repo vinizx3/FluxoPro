@@ -1,0 +1,24 @@
+:host { display: block; }
+.legal { max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; line-height: 1.65; }
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch, 44px);
+  margin-bottom: 8px;
+  color: var(--graphite);
+  text-decoration: underline;
+  &:hover,
+  &:focus-visible {
+    text-decoration: none;
+  }
+}
+h1 { font-size: 1.75rem; margin: 0 0 4px; }
+.updated {
+  color: #4b5563;
+  font-size: 0.875rem;
+  margin: 0 0 24px;
+}
+h2 { font-size: 1.125rem; margin: 28px 0 8px; }
+ul { padding-left: 20px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.9375rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid rgba(128, 128, 128, 0.3); vertical-align: top; }

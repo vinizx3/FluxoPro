@@ -1,6 +1,6 @@
 <a class="skip" href="#conteudo" (click)="skipToContent($event)">Pular para o conteúdo</a>
 <header class="top">
-  <a class="brand" routerLink="/hoje">Fluxo<span>Pro</span></a>
+  <a class="brand" routerLink="/hoje">Fluxo<span>Já</span></a>
   <nav aria-label="Principal">
     <a routerLink="/hoje" routerLinkActive="active" ariaCurrentWhenActive="page">Hoje</a>
     <a routerLink="/funil" routerLinkActive="active" ariaCurrentWhenActive="page">Funil</a>
@@ -79,3 +79,8 @@
 <main id="conteudo" tabindex="-1">
   <router-outlet />
 </main>
+<footer class="foot">
+  <footer class="foot">
+  <a routerLink="/termos">Termos de uso</a>
+  <a routerLink="/privacidade">Política de privacidade</a>
+</footer>

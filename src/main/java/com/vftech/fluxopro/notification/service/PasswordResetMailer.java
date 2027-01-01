@@ -22,14 +22,14 @@ public class PasswordResetMailer {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(to);
-        message.setSubject("FluxoPro: redefinir sua senha");
+        message.setSubject("FluxoJá: redefinir sua senha");
         message.setText(body(name, frontendUrl + "/redefinir-senha?token=" + rawToken));
         mail.send(message);
     }
 
     private static String body(String name, String link) {
         return "Olá, " + name + "!\n\n"
-                + "Recebemos um pedido para redefinir a senha da sua conta no FluxoPro. "
+                + "Recebemos um pedido para redefinir a senha da sua conta no FluxoJá. "
                 + "Use o link abaixo para criar uma nova senha. Ele vale por 30 minutos e só funciona uma vez:\n\n"
                 + link + "\n\n"
                 + "Se você não pediu isso, ignore este e-mail: sua senha continua a mesma.";

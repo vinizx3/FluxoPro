@@ -20,13 +20,13 @@ class PasswordResetMailerTest {
 
     @Test
     void sendsTheResetLinkToTheUser() {
-        PasswordResetMailer mailer = new PasswordResetMailer(mail, "no-reply@fluxopro.test", "https://app.fluxopro.test");
+        PasswordResetMailer mailer = new PasswordResetMailer(mail, "no-reply@fluxojá.test", "https://app.fluxopro.test");
 
         mailer.send("maria@empresa.com", "Maria", "tok123");
 
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mail).send(sent.capture());
-        assertThat(sent.getValue().getFrom()).isEqualTo("no-reply@fluxopro.test");
+        assertThat(sent.getValue().getFrom()).isEqualTo("no-reply@fluxojá.test");
         assertThat(sent.getValue().getTo()).containsExactly("maria@empresa.com");
         assertThat(sent.getValue().getText())
                 .contains("Maria")
