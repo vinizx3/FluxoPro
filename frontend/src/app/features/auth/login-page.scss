@@ -76,3 +76,11 @@ form {
   display: block;
   margin-top: 1rem;
 }
+
+.legal-note {
+  margin-top: 16px;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--graphite);
+  a { color: inherit; text-decoration: underline; }
+}
